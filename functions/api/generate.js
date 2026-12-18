@@ -89,6 +89,24 @@ export async function onRequestPost({ request }) {
   const materials = (Array.isArray(body?.materials) ? body.materials : [])
     .map(m => (typeof m === 'string' ? m : String(m?.text || '')))
     .filter(Boolean).join('\n\n').slice(0, 16000);
+  // Carry the AI editorial work forward: the topic card agreed in the
+  // topic stage and the per-section outline detail (task/points/figure)
+  // must shape the draft, not just the title and heading names.
+  const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const tc = (body?.topicCard && typeof body.topicCard === 'object') ? body.topicCard : null;
+  const topicCard = tc ? {
+    title: clip(tc.title, 200), angle: clip(tc.angle, 500),
+    reader: clip(tc.reader, 300), coreClaim: clip(tc.coreClaim, 500),
+    materials: (Array.isArray(tc.materials) ? tc.materials : [])
+      .map(m => clip(typeof m === 'string' ? m : m?.name, 200)).filter(Boolean).slice(0, 10)
+  } : null;
+  const outlineDetail = (Array.isArray(body?.outlineDetail) ? body.outlineDetail : [])
+    .filter(s => s && typeof s === 'object' && clip(s.heading, 80))
+    .map(s => ({
+      heading: clip(s.heading, 80), task: clip(s.task, 300),
+      points: (Array.isArray(s.points) ? s.points : []).map(p => clip(p, 300)).filter(Boolean).slice(0, 8),
+      figure: clip(s.figure, 300)
+    })).slice(0, 10);
 
   let upstream;
   try {
@@ -105,7 +123,7 @@ export async function onRequestPost({ request }) {
         stream: true,
         input: [
           { role: 'system', content: systemPrompt(pillar, outline.length ? outline : ['钩子', '冲突', '拆解', '原则', '落地', '金句']) },
-          { role: 'user', content: JSON.stringify({ pillar, topic, outline, materials: materials || '未提供素材；请标注需补充或核实之处。' }) }
+          { role: 'user', content: JSON.stringify({ pillar, topic, topicCard, outline, outlineDetail, materials: materials || '未提供素材；请标注需补充或核实之处。', instruction: '正文必须承接选题卡的切入角度、目标读者与核心论点；每节按 outlineDetail 的 task 与 points 展开，figure 只是配图建议、不得把其中数据写成实测事实。选题卡与骨架中标注待核实的内容，正文里继续标注待核实。' }) }
         ]
       })
     });
