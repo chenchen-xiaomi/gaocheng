@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2463eb">
+  <title>稿成 · AI 公众号创作工作台</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#main" aria-label="稿成工作台"><span class="brand-symbol">稿<span></span></span><strong>稿成</strong><span class="brand-tag">创作工作台</span></a>
+    <div class="topbar-right"><span class="workspace-label"><span class="tiny-dot"></span> 个人工作空间</span><span class="avatar">亿</span></div>
+  </header>
+
+  <main id="main" class="workspace">
+    <section class="intro">
+      <div><div class="eyebrow">IDEAS IN. STORIES OUT.</div><h1>让好想法，成为好文章<span>。</span></h1><p>从灵感到排版，和你的 AI 编辑一起完成。</p></div>
+      <div class="account"><span class="account-logo">AI<span>深思智汇</span></span><div><strong>AI深思智汇</strong><span>资产即将过亿 <span class="account-divider">/</span> 一线程序员视角</span></div><span class="account-badge">公众号</span></div>
+    </section>
+
+    <section class="strategy-bar" aria-label="账号策略与模型配置">
+      <div class="strategy"><div class="strategy-title"><span>内容罗盘</span><span class="muted">四支柱配比</span></div><div class="ratio-track" aria-label="开源拆解40%，产品分析25%，热点解析20%，感悟方法论15%"><i></i><i></i><i></i><i></i></div><div class="ratio-labels"><span><i></i>开源 40%</span><span><i></i>产品 25%</span><span><i></i>热点 20%</span><span><i></i>感悟 15%</span></div></div>
+      <div class="model-config"><label for="modelSelect"><span class="spark-icon">✦</span> 当前模型</label><select id="modelSelect"><option value="gpt-6-astra">astra · gpt-6-astra</option><option value="gpt-6.1-sol">sol · gpt-6.1-sol</option></select><p id="routeAdvice">开源拆解建议 astra，适合复杂推理与深度分析。</p><button type="button" id="autoRoute" class="text-button" hidden>恢复推荐路由</button></div>
+      <button id="healthButton" class="health-button" type="button" title="点击重新检查模型配置"><span id="healthDot" class="status-dot checking"></span><span><strong id="healthText">检查服务中</strong><small id="healthCaption">仅检查配置，不消耗额度</small></span><span class="refresh-icon" aria-hidden="true">↻</span></button>
+    </section>
+
+    <div id="serviceNotice" class="service-notice" role="status" hidden></div>
+
+    <div class="workspace-grid">
+      <aside class="task-column">
+        <section class="panel task-panel">
+          <div class="panel-heading"><div><span class="step-label">01 / BRIEF</span><h2>创作任务单</h2></div><span class="section-icon">↗</span></div>
+          <form id="taskForm">
+            <fieldset class="pillar-field"><legend>这次，聊点什么？</legend><div class="pillar-grid">
+              <label class="pillar-option"><input type="radio" name="pillar" value="开源拆解" checked><span class="pillar-inner"><span class="pillar-icon">⌘</span><strong>开源拆解</strong><small>读源码 · 拆思路</small></span></label>
+              <label class="pillar-option"><input type="radio" name="pillar" value="产品分析"><span class="pillar-inner"><span class="pillar-icon">▧</span><strong>产品分析</strong><small>深体验 · 做判断</small></span></label>
+              <label class="pillar-option"><input type="radio" name="pillar" value="热点解析"><span class="pillar-inner"><span class="pillar-icon">ϟ</span><strong>热点解析</strong><small>追变化 · 看本质</small></span></label>
+              <label class="pillar-option"><input type="radio" name="pillar" value="感悟方法论"><span class="pillar-inner"><span class="pillar-icon">◎</span><strong>感悟方法论</strong><small>讲经历 · 留方法</small></span></label>
+            </div></fieldset>
+            <label class="field-label" for="topic">选题 <span class="required">*</span></label><textarea id="topic" rows="3" maxlength="200" required placeholder="一个你想讲透的问题，或一个值得拆解的项目…"></textarea>
+            <label class="field-label" for="reader">目标读者 <span class="required">*</span></label><input id="reader" type="text" maxlength="200" required placeholder="例如：想把 AI 用起来的开发者">
+            <label class="field-label" for="wordCount">期望字数 <span class="optional">300–6000 字</span></label><div class="number-input"><input id="wordCount" type="number" min="300" max="6000" step="1" required><span>字左右</span></div>
+            <label class="field-label" for="materials">素材要点 <span class="optional">选填</span></label><textarea id="materials" rows="6" maxlength="16000" placeholder="粘贴项目介绍、体验记录、观点和来源链接。\n\n有依据，才有好判断。"></textarea><p class="field-help">链接不会被自动抓取，请同时提供关键内容。</p>
+            <div class="brief-note"><span>✧</span><p>已注入账号定位与写作风格<br><strong>口语表达 · 短段落 · 金句收尾</strong></p></div>
+            <button id="generateButton" class="button primary generate-button" type="submit"><span id="generateIcon">✦</span><span id="generateText">生成文章初稿</span><span class="button-arrow">→</span></button>
+            <p id="generationHint" class="generation-hint">预计 30–180 秒 · 生成将调用真实模型</p><p id="generationProgress" class="progress-message" role="status" hidden></p><div id="generationError" class="error-message" role="alert" hidden></div>
+          </form>
+        </section>
+        <div class="workflow-note"><span class="note-rule"></span><strong>你的观点，始终在中心。</strong><p>AI 帮你组织表达，<br>最后的判断，留给你。</p><span class="note-decoration">✳</span></div>
+      </aside>
+
+      <section class="editor-column" aria-label="文章编辑区">
+        <div class="editor-toolbar"><div class="editor-status"><span class="status-dot blue"></span><strong>文章工作区</strong><span id="draftBadge" class="badge">示例草稿</span></div><span id="saveStatus" class="save-status" role="status">本地自动保存</span></div>
+        <section class="panel titles-panel">
+          <div class="compact-heading"><h2><span class="small-spark">✦</span> 先选一个好标题</h2><span id="titleCount" class="muted">6 个灵感方向</span></div>
+          <div id="titleCandidates" class="title-candidates"></div>
+          <div class="digest-field"><label for="digest">文章摘要</label><textarea id="digest" rows="3" maxlength="2000" placeholder="写一段让读者愿意点开的摘要…"></textarea><span id="digestCount" class="character-count">0 字</span></div>
+        </section>
+        <section class="panel writing-panel">
+          <div class="writing-toolbar"><span class="step-label">02 / EDITOR</span><div><span id="articleStats">0 字 · 0 个内容块</span><span class="toolbar-divider">|</span><span>蓝白科技风</span></div></div>
+          <label class="sr-only" for="articleTitle">文章标题</label><textarea id="articleTitle" class="article-title-input" rows="2" maxlength="300" placeholder="在这里写下你的标题…"></textarea>
+          <div class="article-byline"><span class="byline-avatar">AI</span><span>AI深思智汇</span><span class="byline-dot">·</span><span>资产即将过亿</span></div>
+          <div class="editor-separator"></div>
+          <div id="blockList" class="block-list"></div>
+          <div class="add-block-bar"><label for="newBlockType" class="sr-only">新增内容块类型</label><select id="newBlockType"><option value="paragraph">正文段落</option><option value="heading">小标题</option><option value="checklist">卖点清单</option><option value="code">代码块</option><option value="quote">金句引用</option><option value="image">配图占位</option></select><button type="button" id="addBlock" class="button add-button"><span>＋</span> 添加内容块</button></div>
+          <div class="editor-bottom"><span>段落可编辑，顺序由你决定。</span><span id="lastModel">示例内容 · 未调用模型</span></div>
+        </section>
+        <button id="resetDraft" class="reset-button" type="button"><span aria-hidden="true">↺</span> 清空重来</button>
+      </section>
+
+      <aside class="preview-column">
+        <section class="preview-section">
+          <div class="preview-heading"><div><span class="step-label">03 / PREVIEW</span><h2>读者会这样看到</h2></div><span class="live-label"><i></i>实时同步</span></div>
+          <div class="phone-shell"><div class="phone-status"><span>9:41</span><div class="phone-island"></div><span class="phone-signal">▮▮▮ <span>▰</span></span></div><div class="wechat-nav"><span aria-hidden="true">‹</span><span>微信</span><span aria-hidden="true">•••</span></div><div id="phoneContent" class="phone-content" tabindex="0" aria-label="微信文章实时预览"></div><div class="phone-bottom"><span></span></div></div>
+          <p class="preview-caption">微信阅读观感预览 · 配图以占位呈现</p>
+        </section>
+        <section class="panel review-panel"><div class="compact-heading"><h2>发布前，再看一眼</h2><span id="reviewCount" class="review-count">0 / 6</span></div><div id="reviewList" class="review-list"></div><div id="reviewHint" class="review-hint">好内容，值得多一遍确认。</div></section>
+        <section class="export-panel"><div class="export-heading"><h2>准备好，带走这篇文章</h2><span>HTML</span></div><p>内联样式已就位，保留你的精心排版。</p><button type="button" id="copyHtml" class="button primary export-main"><span aria-hidden="true">▣</span> 复制 HTML</button><button type="button" id="downloadHtml" class="button download-button"><span aria-hidden="true">↓</span> 下载 .html 文件</button><p class="export-note">下载后在浏览器打开，可复制排版正文到公众号编辑器。</p></section>
+      </aside>
+    </div>
+    <footer class="workspace-footer"><span><strong>稿成</strong> · 从想法，到值得读的文章</span><span>草稿仅存于当前浏览器 <span>·</span> 发布前请核实 AI 生成内容</span></footer>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="copyDialog" class="copy-dialog"><div class="compact-heading"><h2>手动复制 HTML</h2><button type="button" id="closeCopyDialog" class="icon-button" aria-label="关闭">×</button></div><p>浏览器未允许自动复制。请在下方全选后按 Ctrl/Cmd + C，或下载 .html 文件。</p><textarea id="manualHtml" readonly aria-label="待复制的 HTML 源码"></textarea><button type="button" id="selectHtml" class="button primary">全选 HTML</button></dialog>
+</body>
+</html>

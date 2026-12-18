@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f8f7f4"><title>稿成 · 让好想法，成为好文章</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app" id="app">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#" aria-label="稿成首页"><span class="brand-mark">稿<span></span></span><strong>稿成<span>写作，自有章法。</span></strong></a>
+  <button class="new-chat" data-action="new"><i data-icon="plus"></i><span>开启新创作</span><kbd>⌘ K</kbd></button>
+  <nav class="main-nav" aria-label="主导航">
+    <button class="nav-item active" data-action="chat"><i data-icon="message"></i><span>创作对话</span></button>
+    <button class="nav-item" data-action="hotspots"><i data-icon="compass"></i><span>灵感雷达</span><span class="tiny-dot"></span></button>
+    <button class="nav-item" data-action="history"><i data-icon="history"></i><span>历史推文</span></button>
+    <button class="nav-item" data-action="skills"><i data-icon="layers"></i><span>技能与素材</span></button>
+  </nav>
+  <div class="history-sidebar"><div class="eyebrow">最近创作 <span>本地</span></div><div id="recentList"></div></div>
+  <div class="sidebar-bottom"><button class="memory-card" data-action="method"><span class="memory-top"><i data-icon="spark"></i>懂你的每一篇</span><span>已载入「AI深思智汇」文风</span><span class="memory-line"><b></b><b></b><b></b><b></b></span><small>开源 40 · 产品 25 · 热点 20 · 感悟 15</small></button><button class="profile" data-action="settings"><span class="avatar">niu</span><span><strong>niu 的创作空间</strong><small>AI深思智汇</small></span><i data-icon="settings"></i></button></div>
+</aside>
+<div class="workspace">
+<header class="topbar"><div class="top-left"><button class="icon-button" data-action="collapse" aria-label="折叠或展开侧栏"><i data-icon="panel"></i></button><span class="breadcrumb">创作空间 <span>/</span> <strong id="sessionName">一个小 Agent 的大启发</strong></span></div><div class="top-actions"><span class="save-state" id="saveState"><span></span>本地草稿</span><button class="subtle-button" data-action="method"><i data-icon="book"></i><span>方法论</span></button><button class="subtle-button preview-toggle" data-action="preview"><i data-icon="layout"></i><span>作品预览</span></button></div></header>
+<div class="stage-bar" id="stages" aria-label="创作阶段"></div>
+<main class="conversation" id="conversation"><div class="conversation-inner" id="messages"></div></main>
+<div class="composer-wrap"><div class="quick-actions"><button data-prompt="帮我换几个更有反差的标题"><i data-icon="spark"></i>换个标题角度</button><button data-action="hotspots"><i data-icon="compass"></i>找一个好选题</button><button data-action="skills"><i data-icon="image"></i>插入一张图解</button></div><form class="composer" id="composer"><div id="attachmentList" class="attachments"></div><textarea id="prompt" rows="2" aria-label="创作需求" placeholder="聊聊你的想法，或粘贴一段素材、一个链接…"></textarea><div class="composer-tools"><div><button type="button" class="icon-button" data-action="attach" aria-label="添加文本附件"><i data-icon="plus"></i></button><span class="tool-separator"></span><label class="model-select"><i data-icon="spark"></i><select id="model" aria-label="选择模型"><option value="gpt-6.1-sol">灵感 · Sol</option><option value="gpt-6-astra">深度 · Astra</option></select></label><span class="mock-label">演示模式</span></div><button class="send-button" id="sendButton" aria-label="发送"><i data-icon="arrowUp"></i></button></div></form><div class="composer-foot"><span>你的判断，始终在创作的中心。</span><span>Enter 发送 · Shift Enter 换行</span></div></div>
+</div>
+<aside class="preview-panel" id="previewPanel" aria-label="作品预览" hidden><div class="resize-handle" id="resizeHandle" role="separator" aria-label="调整预览宽度" aria-orientation="vertical" tabindex="0"></div><header class="preview-header"><div><span class="eyebrow">THE MANUSCRIPT</span><h2>让想法，落在纸上。</h2></div><button class="icon-button" data-action="close-preview" aria-label="关闭预览"><i data-icon="x"></i></button></header><div class="preview-tabs" id="previewTabs"><button data-tab="article" class="active">文章</button><button data-tab="cover">封面</button><button data-tab="layout">排版</button></div><div id="previewContent" class="preview-content"></div><div class="preview-bottom"><span id="previewMeta">草稿 · 待审校</span><button class="primary-button" data-action="export">导出作品 <i data-icon="arrowRight"></i></button></div></aside>
+</div>
+<dialog id="toolDialog" class="tool-dialog"><header><div><span class="eyebrow" id="dialogEyebrow">GAOCHENG STUDIO</span><h2 id="dialogTitle"></h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭面板"><i data-icon="x"></i></button></header><div id="dialogBody" class="dialog-body"></div></dialog>
+<div id="toast" class="toast" role="status" hidden></div><input id="fileInput" type="file" accept=".txt,.md,.json,text/plain,text/markdown,application/json" hidden multiple>
+<script src="app.js"></script>
+</body></html>
