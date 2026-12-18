@@ -46,6 +46,23 @@
     return data;
   }
 
+  async function liveChat(task, input, options) {
+    const cfg = loadCfg();
+    if (!cfg.key.trim()) throw new Error('请先打开设置配置模型 API Key，才能使用真实 AI 构思。');
+    const model = input?.model === 'gpt-6-astra' ? cfg.astra : cfg.sol;
+    const res = await fetch(endpoint('api/chat'), {
+      method: 'POST', signal: options?.signal,
+      headers: { 'Content-Type': 'application/json', 'x-model-key': cfg.key.trim(), 'x-model-base': cfg.base.trim() },
+      body: JSON.stringify({ ...input, task, model })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error || `AI 构思失败（HTTP ${res.status}），原有内容已保留。`);
+    return data;
+  }
+
+  api.isConfigured = configured;
+  api.topicChat = (input, options) => liveChat('topic', input, options);
+  api.outlineChat = (input, options) => liveChat('outline', input, options);
   api.generate = async (input, options) => (configured() ? liveGenerate(input, options) : demoGenerate(input, options));
 
   function openSettings() {
