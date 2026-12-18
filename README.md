@@ -7,7 +7,7 @@
 ## 目录
 
 - `web/` — astra 重构的前端（暖纸色 Muse 式对话界面，mock 数据 + `window.GaochengAPI` 接口层）
-- `functions/` — Cloudflare Pages Functions：`/api/health` 与 `/api/generate`，让公开部署也能走真实模型（密钥只在服务端）
+- `functions/` — Cloudflare Pages Functions：`/api/health` 与 `/api/generate`，让公开部署也能走真实模型（BYOK：每个用户在应用内配置自己的模型 API Key，只存自己浏览器，服务端只转发不存储）
 - `mvp/` — 本地 Node MVP（真实模型流式接口，密钥仅服务端读取）
 - `docs/` — 设计文档、账号定位卡、开源技能盘点
 
@@ -15,12 +15,9 @@
 
 仓库根目录已带 `wrangler.toml`（输出目录 `web/`，Functions 在 `functions/`）。连接 GitHub 仓库到 Cloudflare Pages 后即可部署，构建命令留空。
 
-不配密钥时站点是演示模式（本地 mock 草稿）。要启用真实模型，在 Pages 项目的「Settings → Variables and Secrets」添加两个密钥（或用 `npx wrangler pages secret put <NAME>`）：
+模型采用 BYOK（Bring Your Own Key）：部署方不需要在 Cloudflare 配置任何密钥。打开站点后点输入框旁的「演示模式」标签（或左下角创作空间）→「配置你的模型」，填接口地址（默认 `https://jarvisai.to/v1`，需为 OpenAI Responses 兼容接口）、自己的 API Key、日常/深度模型名，可先点「测试连接」验证。保存后标签变为「真实模型」。
 
-- `JARVIS_API_KEY` — 模型服务密钥，只存 Cloudflare 服务端，绝不进仓库、绝不下发浏览器
-- `GAOCHENG_ACCESS_CODE` — 你自己定的访问码。站点 URL 是公开的，没有访问码任何人都能消耗模型额度，所以两个密钥缺一不可；首次生成时在浏览器输入访问码，只保存在本机浏览器
-
-配好后刷新页面，输入框旁的标签会从「演示模式」变成「真实模型」。
+Key 只保存在用户自己的浏览器里，生成时经本站 Functions 转发到模型服务，服务端不存储；每个用户消耗自己的模型额度。不配置时站点为演示模式（本地 mock 草稿）。
 
 ## 运行 MVP
 
