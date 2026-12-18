@@ -1,15 +1,12 @@
 // Cloudflare Pages Function: POST /api/generate
 //
-// Bridges the static frontend (web/) to the model provider so the deployed
-// Cloudflare site can generate real articles, not just demo drafts.
-// The provider key never reaches the browser: it is read from the
-// JARVIS_API_KEY secret. Because the site URL is public, generation also
-// requires the owner-chosen GAOCHENG_ACCESS_CODE secret, sent by the
-// frontend as the x-gaocheng-code header. Without both secrets this
-// endpoint stays disabled and the frontend falls back to demo mode.
+// Bridges the static frontend (web/) to the model provider (BYOK):
+// each user configures their own model API key in the browser settings;
+// the key is sent per request (x-model-key / x-model-base headers),
+// used only to call the provider, and never stored server-side.
 
 const MODELS = ['gpt-6.1-sol', 'gpt-6-astra'];
-const ENDPOINT = 'https://jarvisai.to/v1/responses';
+import { validBase } from './models.js';
 const PILLARS = ['开源拆解', '产品分析', '热点解析', '感悟方法论'];
 const BLOCK_TYPES = new Set(['heading', 'paragraph', 'quote', 'code']);
 const MAX_BODY = 64 * 1024;
@@ -25,16 +22,6 @@ function safeMessage(value, secret) {
     .replace(/Bearer\s+[^\s"'<>]+/gi, 'Bearer [已隐藏]')
     .replace(/\bsk-[a-zA-Z0-9_-]+/g, '[已隐藏密钥]')
     .slice(0, 600);
-}
-
-function codeMatches(given, expected) {
-  // Length-independent comparison; access codes are owner-chosen passphrases.
-  let diff = given.length ^ expected.length;
-  const len = Math.max(given.length, expected.length);
-  for (let i = 0; i < len; i++) {
-    diff |= (given.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
-  }
-  return diff === 0;
 }
 
 function systemPrompt(pillar, outline) {
@@ -81,23 +68,19 @@ function parseArticle(text) {
   return null;
 }
 
-export async function onRequestPost({ request, env }) {
-  const apiKey = (env.JARVIS_API_KEY || '').trim();
-  const accessCode = (env.GAOCHENG_ACCESS_CODE || '').trim();
-  if (!apiKey || !accessCode) {
-    return json(503, { error: '真实模型未启用：请在 Cloudflare Pages 项目设置中添加 JARVIS_API_KEY 与 GAOCHENG_ACCESS_CODE 两个密钥。' });
-  }
-  const given = request.headers.get('x-gaocheng-code') || '';
-  if (!codeMatches(given, accessCode)) {
-    return json(401, { error: '访问码不正确。' });
-  }
+export async function onRequestPost({ request }) {
+  const apiKey = (request.headers.get('x-model-key') || '').trim();
+  const base = validBase(request.headers.get('x-model-base'));
+  if (!apiKey) return json(400, { error: '请先在设置里配置模型 API Key。' });
+  if (!base) return json(400, { error: '模型接口地址不合法，需要 https:// 开头的公开地址。' });
+  const endpoint = base + '/responses';
 
   const raw = await request.text();
   if (raw.length > MAX_BODY) return json(413, { error: '任务内容过长，请缩减素材后重试。' });
   let body;
   try { body = JSON.parse(raw); } catch { return json(400, { error: '请求体必须是有效的 JSON。' }); }
 
-  const model = MODELS.includes(body?.model) ? body.model : MODELS[0];
+  const model = (typeof body?.model === 'string' && /^[\w.\-]{1,80}$/.test(body.model)) ? body.model : MODELS[0];
   const pillar = PILLARS[Number.isInteger(body?.pillar) ? body.pillar : 0] || PILLARS[0];
   const topic = String(body?.topic || '').trim().slice(0, 200);
   if (!topic) return json(400, { error: '请先给出选题。' });
@@ -109,7 +92,7 @@ export async function onRequestPost({ request, env }) {
 
   let upstream;
   try {
-    upstream = await fetch(ENDPOINT, {
+    upstream = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

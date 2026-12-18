@@ -1,9 +1,6 @@
 # Cloudflare Pages deployment for 稿成 (Gaocheng).
 # Static frontend lives in web/; server endpoints live in functions/.
-# Secrets are NOT stored here. Set them in the Cloudflare dashboard
-# (Pages project > Settings > Variables and Secrets) or with:
-#   npx wrangler pages secret put JARVIS_API_KEY
-#   npx wrangler pages secret put GAOCHENG_ACCESS_CODE
+# BYOK: users configure their own model API key in the browser settings.
 name = "gaocheng"
 compatibility_date = "2026-12-18"
 pages_build_output_dir = "web"

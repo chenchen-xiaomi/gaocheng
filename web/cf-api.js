@@ -1,68 +1,121 @@
 'use strict';
-/* Cloudflare live-model bridge.
- * Loaded after app.js. On Cloudflare Pages, /api/health reports whether the
- * server-side secrets are configured; when they are, generation goes through
- * /api/generate (key stays on the server) and the owner enters the access
- * code once per browser. Everywhere else (GitHub Pages, local file) the
- * health check fails and the built-in demo generator is used unchanged. */
+/* Model settings (BYOK) + live generation bridge.
+ * Users configure their own model API in 设置: base URL, API key and model
+ * names. The key is stored only in this browser (localStorage) and sent
+ * per request to /api/generate, which proxies to the provider without
+ * storing anything. Without a key the built-in demo generator is used. */
 (() => {
   const api = window.GaochengAPI;
   if (!api || typeof api.generate !== 'function') return;
   const demoGenerate = api.generate.bind(api);
   const endpoint = name => new URL(name, window.location.href).toString();
-  const CODE_KEY = 'gaocheng-access-code';
-  let live = false;
+  const CFG_KEY = 'gaocheng-model-config';
+  const DEFAULTS = { base: 'https://jarvisai.to/v1', key: '', sol: 'gpt-6.1-sol', astra: 'gpt-6-astra' };
+
+  function loadCfg() {
+    try { return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(CFG_KEY) || '{}')) }; }
+    catch { return { ...DEFAULTS }; }
+  }
+  function saveCfg(cfg) {
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch { /* private mode */ }
+    setLabel();
+  }
+  function configured() { return Boolean(loadCfg().key.trim()); }
 
   function setLabel() {
     const label = document.querySelector('.mock-label');
     if (!label) return;
-    label.textContent = live ? '真实模型' : '演示模式';
-    label.title = live
-      ? '正文由服务端模型生成，密钥不进入浏览器'
-      : '当前为演示草稿；在 Cloudflare 配置密钥后自动切换为真实模型';
+    const on = configured();
+    api.mode = on ? 'live' : 'mock';
+    label.textContent = on ? '真实模型' : '演示模式 · 点此配置模型';
+    label.title = on ? '使用你在设置里配置的模型 API，点击可修改' : '点击配置你的模型 API Key 后启用真实生成';
+    label.style.cursor = 'pointer';
   }
 
-  async function checkHealth() {
-    try {
-      const res = await fetch(endpoint('api/health'), { headers: { Accept: 'application/json' } });
-      if (!res.ok) return;
-      const data = await res.json();
-      live = data?.live === true;
-      api.mode = live ? 'live' : 'mock';
-    } catch { /* static hosting without functions: stay in demo mode */ }
-    setLabel();
-  }
-
-  function askCode() {
-    const code = window.prompt('请输入稿成访问码（部署时在 Cloudflare 设置的 GAOCHENG_ACCESS_CODE）。只保存在本浏览器。');
-    if (code && code.trim()) {
-      try { localStorage.setItem(CODE_KEY, code.trim()); } catch { /* private mode */ }
-      return code.trim();
-    }
-    return '';
-  }
-
-  async function liveGenerate(input, options, retried) {
-    let code = '';
-    try { code = localStorage.getItem(CODE_KEY) || ''; } catch { /* private mode */ }
-    if (!code) code = askCode();
-    if (!code) throw new Error('未输入访问码，已保留原稿。');
+  async function liveGenerate(input, options) {
+    const cfg = loadCfg();
+    const model = input.model === 'gpt-6-astra' ? cfg.astra : cfg.sol;
     const res = await fetch(endpoint('api/generate'), {
       method: 'POST',
       signal: options?.signal,
-      headers: { 'Content-Type': 'application/json', 'x-gaocheng-code': code },
-      body: JSON.stringify(input)
+      headers: { 'Content-Type': 'application/json', 'x-model-key': cfg.key.trim(), 'x-model-base': cfg.base.trim() },
+      body: JSON.stringify({ ...input, model })
     });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401 && !retried) {
-      try { localStorage.removeItem(CODE_KEY); } catch { /* private mode */ }
-      return liveGenerate(input, options, true);
-    }
     if (!res.ok) throw new Error(data?.error || `生成失败（HTTP ${res.status}），原稿已保留。`);
     return data;
   }
 
-  api.generate = async (input, options) => (live ? liveGenerate(input, options, false) : demoGenerate(input, options));
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', checkHealth);
-  else checkHealth();
+  api.generate = async (input, options) => (configured() ? liveGenerate(input, options) : demoGenerate(input, options));
+
+  function openSettings() {
+    const cfg = loadCfg();
+    const mask = cfg.key ? '已保存（' + cfg.key.slice(0, 3) + '…' + cfg.key.slice(-4) + '），留空不修改' : '粘贴你的模型 API Key';
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(30,28,24,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+    overlay.innerHTML = `
+      <div style="background:#fbfaf7;border-radius:18px;max-width:480px;width:100%;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.25);font-family:inherit;color:#26241f">
+        <div style="font-size:12px;letter-spacing:.18em;color:#8a8578">MODEL SETTINGS</div>
+        <h2 style="margin:8px 0 6px;font-size:24px">配置你的模型</h2>
+        <p style="margin:0 0 18px;color:#6f6a5e;font-size:14px;line-height:1.6">填写 OpenAI Responses 兼容接口。API Key 只保存在本浏览器，生成时经本站转发到模型服务，不在服务器存储。</p>
+        <label style="display:block;font-size:13px;color:#6f6a5e;margin-bottom:14px">接口地址 Base URL
+          <input id="gc-base" value="${cfg.base.replace(/"/g, '&quot;')}" style="width:100%;margin-top:6px;padding:11px 12px;border:1px solid #ddd6c8;border-radius:10px;font-size:14px;box-sizing:border-box;background:#fff"></label>
+        <label style="display:block;font-size:13px;color:#6f6a5e;margin-bottom:14px">API Key
+          <input id="gc-key" type="password" placeholder="${mask}" autocomplete="off" style="width:100%;margin-top:6px;padding:11px 12px;border:1px solid #ddd6c8;border-radius:10px;font-size:14px;box-sizing:border-box;background:#fff"></label>
+        <div style="display:flex;gap:12px;margin-bottom:18px">
+          <label style="flex:1;font-size:13px;color:#6f6a5e">日常模型（Sol）
+            <input id="gc-sol" value="${cfg.sol.replace(/"/g, '&quot;')}" style="width:100%;margin-top:6px;padding:11px 12px;border:1px solid #ddd6c8;border-radius:10px;font-size:14px;box-sizing:border-box;background:#fff"></label>
+          <label style="flex:1;font-size:13px;color:#6f6a5e">深度模型（Astra）
+            <input id="gc-astra" value="${cfg.astra.replace(/"/g, '&quot;')}" style="width:100%;margin-top:6px;padding:11px 12px;border:1px solid #ddd6c8;border-radius:10px;font-size:14px;box-sizing:border-box;background:#fff"></label>
+        </div>
+        <div id="gc-msg" style="font-size:13px;min-height:20px;margin-bottom:12px;color:#6f6a5e"></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+          <button id="gc-clear" style="padding:10px 16px;border:1px solid #ddd6c8;border-radius:999px;background:transparent;cursor:pointer">清除 Key</button>
+          <button id="gc-test" style="padding:10px 16px;border:1px solid #ddd6c8;border-radius:999px;background:transparent;cursor:pointer">测试连接</button>
+          <button id="gc-cancel" style="padding:10px 16px;border:1px solid #ddd6c8;border-radius:999px;background:transparent;cursor:pointer">取消</button>
+          <button id="gc-save" style="padding:10px 20px;border:none;border-radius:999px;background:#2f5fd0;color:#fff;cursor:pointer">保存</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const $ = id => overlay.querySelector(id);
+    const msg = t => { $('#gc-msg').textContent = t; };
+    const readForm = () => ({
+      base: $('#gc-base').value.trim() || DEFAULTS.base,
+      key: $('#gc-key').value.trim() || loadCfg().key,
+      sol: $('#gc-sol').value.trim() || DEFAULTS.sol,
+      astra: $('#gc-astra').value.trim() || DEFAULTS.astra
+    });
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+    $('#gc-cancel').onclick = () => overlay.remove();
+    $('#gc-clear').onclick = () => { saveCfg({ ...readForm(), key: '' }); msg('已清除 API Key，回到演示模式。'); };
+    $('#gc-save').onclick = () => {
+      const next = readForm();
+      if (!next.key) { msg('请先填写 API Key。'); return; }
+      saveCfg(next); overlay.remove();
+    };
+    $('#gc-test').onclick = async () => {
+      const next = readForm();
+      if (!next.key) { msg('请先填写 API Key。'); return; }
+      msg('正在测试连接…');
+      try {
+        const res = await fetch(endpoint('api/models'), {
+          method: 'POST',
+          headers: { 'x-model-key': next.key, 'x-model-base': next.base }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.error || '连接失败');
+        const has = [next.sol, next.astra].filter(m => data.models?.includes(m));
+        msg('连接成功，服务返回 ' + (data.models?.length || 0) + ' 个模型' + (has.length ? '，包含 ' + has.join('、') : '（未在列表中看到所填模型名，请核对）') + '。');
+      } catch (e) { msg(e.message); }
+    };
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-action="settings"]') || e.target.closest('.mock-label')) {
+      e.preventDefault(); e.stopPropagation(); openSettings();
+    }
+  }, true);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setLabel);
+  else setLabel();
 })();
